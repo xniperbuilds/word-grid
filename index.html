@@ -1,0 +1,636 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#0a0a0f">
+<title>Word Grid</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700;800;900&family=Russo+One&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#0a0a0f; --red:#ff3346; --dred:#d11e2f; --gold:#ffd700;
+  --blue:#3b82f6; --green:#22c55e; --yellow:#facc15; --gray:#3a3a44;
+  --glass:rgba(255,255,255,.06); --line:rgba(255,255,255,.10);
+  --txt:#fff; --mut:rgba(255,255,255,.55);
+}
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;overflow:hidden;background:var(--bg);color:var(--txt);
+  font-family:'Poppins',system-ui,sans-serif;user-select:none;-webkit-user-select:none;
+  touch-action:manipulation;overscroll-behavior:none}
+body.cb{--green:#f5793a; --yellow:#85c0f9}
+#app{position:fixed;inset:0;display:flex;flex-direction:column;overflow:hidden}
+
+.btn{font-family:'Poppins';font-weight:800;border:none;border-radius:14px;cursor:pointer;color:#fff;letter-spacing:.5px;
+  transition:transform .12s,box-shadow .2s,opacity .2s;background:linear-gradient(135deg,var(--red),var(--dred));box-shadow:0 6px 22px rgba(255,51,70,.35)}
+.btn:active{transform:scale(.96)}
+.btn.ghost{background:var(--glass);border:1px solid var(--line);box-shadow:none}
+.btn.blue{background:linear-gradient(135deg,#4f8ff7,#2563eb);box-shadow:0 6px 22px rgba(59,130,246,.3)}
+.btn.green{background:linear-gradient(135deg,#2fd06a,#16a34a);box-shadow:0 6px 22px rgba(34,197,94,.3);color:#04210f}
+.btn.gold{background:linear-gradient(135deg,#ffe169,#ffb300);box-shadow:0 6px 22px rgba(255,200,0,.3);color:#3a2600}
+
+.screen{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;z-index:100;
+  padding:calc(env(safe-area-inset-top,0) + 18px) 18px calc(74px + env(safe-area-inset-bottom,0));
+  background:radial-gradient(120% 80% at 50% -10%,rgba(59,130,246,.12),transparent 60%),var(--bg);overflow-y:auto}
+.hidden{display:none!important}
+
+.logo{font-family:'Russo One';font-size:2.6rem;line-height:1;text-align:center;margin-top:18px;letter-spacing:2px;text-shadow:0 0 22px rgba(59,130,246,.5)}
+.logo .b{color:var(--blue)} .logo .w{color:#fff}
+.tag{color:var(--mut);font-size:.82rem;margin-top:8px;text-align:center;font-weight:600}
+.userpill{position:absolute;top:calc(env(safe-area-inset-top,0) + 12px);right:14px;z-index:120;background:var(--glass);border:1px solid var(--line);
+  border-radius:999px;padding:7px 13px;font-size:.78rem;font-weight:700;display:flex;align-items:center;gap:6px;cursor:pointer;max-width:55vw}
+.userpill .dot{width:8px;height:8px;border-radius:50%;background:var(--green);box-shadow:0 0 8px var(--green);flex:0 0 auto}
+.userpill span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+.modes{display:grid;grid-template-columns:1fr 1fr;gap:12px;width:100%;max-width:420px;margin-top:24px}
+.mode{background:var(--glass);border:1px solid var(--line);border-radius:18px;padding:16px 14px;cursor:pointer;text-align:left;transition:transform .12s}
+.mode:active{transform:scale(.97)}
+.mode .emoji{font-size:1.5rem}
+.mode h3{font-size:1.02rem;font-weight:800;margin-top:8px}
+.mode p{color:var(--mut);font-size:.72rem;margin-top:3px;font-weight:600}
+.mode.daily{box-shadow:inset 0 0 0 1px rgba(59,130,246,.3)}
+.menubtns{display:flex;flex-direction:column;gap:10px;width:100%;max-width:420px;margin-top:16px}
+.menubtns .btn{padding:14px;font-size:.9rem}
+.row{display:flex;gap:10px;width:100%;max-width:420px}
+.row .btn{flex:1;padding:13px;font-size:.85rem}
+
+/* ===== GAME ===== */
+#gameWrap{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:space-between;
+  padding:calc(env(safe-area-inset-top,0) + 8px) 8px calc(64px + env(safe-area-inset-bottom,0));position:relative}
+#topbar{display:flex;align-items:center;justify-content:space-between;width:100%;max-width:460px;padding:0 6px}
+#topbar .pill{background:var(--glass);border:1px solid var(--line);border-radius:10px;padding:5px 11px;font-size:.74rem;font-weight:800}
+#topbar .pill .mut{color:var(--mut);font-weight:700;font-size:.6rem;text-transform:uppercase;letter-spacing:1px}
+#topbar .streak{color:var(--gold)}
+#homeBtn{background:var(--glass);border:1px solid var(--line);color:#fff;border-radius:10px;width:34px;height:34px;font-size:1rem;cursor:pointer}
+
+#board{display:grid;grid-template-rows:repeat(6,1fr);gap:6px;margin:auto 0}
+.brow{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+.cell{width:56px;height:56px;max-width:17vw;max-height:17vw;display:flex;align-items:center;justify-content:center;
+  font-size:1.9rem;font-weight:800;text-transform:uppercase;border:2px solid #2a2a34;border-radius:6px;color:#fff;
+  transition:transform .25s,background .1s,border-color .1s}
+.cell.filled{border-color:#56566a;animation:pop .12s}
+@keyframes pop{0%{transform:scale(.9)}100%{transform:scale(1)}}
+.cell.flip{transform:rotateX(90deg)}
+.cell.green{background:var(--green);border-color:var(--green)}
+.cell.yellow{background:var(--yellow);border-color:var(--yellow);color:#1a1a1a}
+.cell.gray{background:var(--gray);border-color:var(--gray);color:rgba(255,255,255,.7)}
+.brow.shake{animation:shake .4s}
+@keyframes shake{0%,100%{transform:translateX(0)}20%,60%{transform:translateX(-7px)}40%,80%{transform:translateX(7px)}}
+.cell.dance{animation:dance .5s}
+@keyframes dance{0%,100%{transform:translateY(0)}30%{transform:translateY(-14px)}50%{transform:translateY(4px)}}
+
+#kbd{width:100%;max-width:480px;display:flex;flex-direction:column;gap:6px;margin-top:8px}
+.krow{display:flex;gap:5px;justify-content:center}
+.key{flex:1;height:50px;max-width:42px;border:none;border-radius:7px;background:#5a5a6e;color:#fff;font-family:'Poppins';
+  font-weight:700;font-size:.95rem;text-transform:uppercase;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:background .15s,transform .08s}
+.key:active{transform:scale(.92)}
+.key.wide{flex:1.5;max-width:62px;font-size:.62rem;font-weight:800}
+.key.green{background:var(--green)} .key.yellow{background:var(--yellow);color:#1a1a1a} .key.gray{background:#2a2a32;color:rgba(255,255,255,.45)}
+
+#msg{position:absolute;top:calc(env(safe-area-inset-top,0) + 46px);left:50%;transform:translateX(-50%);z-index:80;
+  background:#fff;color:#111;font-weight:800;font-size:.85rem;padding:9px 16px;border-radius:10px;opacity:0;pointer-events:none;transition:opacity .2s;white-space:nowrap}
+#msg.show{opacity:1}
+
+/* modal */
+.modal{position:absolute;inset:0;z-index:150;display:flex;align-items:center;justify-content:center;padding:18px;background:rgba(5,5,9,.8);backdrop-filter:blur(6px)}
+.card{background:#12121a;border:1px solid var(--line);border-radius:20px;width:100%;max-width:400px;max-height:86vh;overflow-y:auto;padding:22px;position:relative}
+.card h2{font-family:'Russo One';font-size:1.3rem;text-align:center;margin-bottom:4px}
+.card .sub{color:var(--mut);font-size:.78rem;text-align:center;margin-bottom:16px}
+.close{position:absolute;top:12px;right:14px;font-size:1.4rem;color:var(--mut);cursor:pointer;width:30px;height:30px;display:flex;align-items:center;justify-content:center}
+.field{width:100%;background:#0c0c12;border:1px solid var(--line);border-radius:12px;padding:13px;color:#fff;font-family:'Poppins';font-weight:700;font-size:1rem;margin-bottom:6px}
+.field:focus{outline:none;border-color:var(--blue)}
+.hint2{color:var(--mut);font-size:.7rem;margin-bottom:14px;text-align:center}
+
+.tabs{display:flex;gap:6px;margin-bottom:14px}
+.tab{flex:1;padding:9px;border-radius:10px;background:var(--glass);border:1px solid var(--line);font-weight:700;font-size:.76rem;color:var(--mut);cursor:pointer;text-align:center}
+.tab.active{background:linear-gradient(135deg,var(--blue),#2563eb);color:#fff;border-color:transparent}
+.lbrow{display:flex;align-items:center;gap:10px;padding:9px 6px;border-bottom:1px solid rgba(255,255,255,.05)}
+.lbrow .rk{width:26px;font-weight:800;color:var(--mut);text-align:center;flex:0 0 auto}
+.lbrow .nm{flex:1;font-weight:700;font-size:.85rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lbrow .sc{font-weight:800;color:var(--blue);font-size:.9rem}
+.lbrow.me{background:rgba(59,130,246,.1);border-radius:8px}
+.lbempty{text-align:center;color:var(--mut);padding:30px 0;font-size:.85rem}
+
+.sgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:8px}
+.scell{background:var(--glass);border:1px solid var(--line);border-radius:12px;padding:10px 6px;text-align:center}
+.scell .v{font-size:1.4rem;font-weight:800;color:var(--blue)}
+.scell .l{font-size:.58rem;color:var(--mut);font-weight:700;margin-top:2px;text-transform:uppercase;letter-spacing:.5px}
+.tier{text-align:center;margin:6px 0 12px;font-weight:800;font-size:1.05rem}
+.tier .tname{color:var(--gold)}
+.dist{margin:6px 0}
+.distrow{display:flex;align-items:center;gap:8px;margin:4px 0;font-size:.78rem;font-weight:700}
+.distrow .n{width:14px;color:var(--mut)}
+.distrow .bar{height:20px;background:var(--blue);border-radius:4px;min-width:22px;display:flex;align-items:center;justify-content:flex-end;padding:0 6px;color:#fff;font-size:.7rem;font-weight:800;transition:width .4s}
+.distrow .bar.cur{background:var(--green);color:#04210f}
+
+.setrow{display:flex;align-items:center;justify-content:space-between;padding:13px 2px;border-bottom:1px solid rgba(255,255,255,.06)}
+.setrow .lab{font-weight:700;font-size:.9rem}
+.toggle{width:48px;height:27px;border-radius:999px;background:#2a2a36;position:relative;cursor:pointer;transition:background .2s;flex:0 0 auto}
+.toggle.on{background:linear-gradient(135deg,#4f8ff7,#2563eb)}
+.toggle::after{content:'';position:absolute;top:3px;left:3px;width:21px;height:21px;border-radius:50%;background:#fff;transition:left .2s}
+.toggle.on::after{left:24px}
+
+/* result */
+#result .card{text-align:center}
+.res-emoji{font-size:1.4rem;line-height:1.35;letter-spacing:3px;margin:10px 0;font-family:monospace}
+.res-word{font-size:1.6rem;font-weight:900;letter-spacing:4px;color:var(--green);margin:6px 0}
+.res-word.lost{color:var(--red)}
+.res-stats{display:flex;justify-content:center;gap:22px;margin:12px 0}
+.res-stats .gv{font-size:1.5rem;font-weight:800}
+.res-stats .gl{font-size:.62rem;color:var(--mut);font-weight:700;text-transform:uppercase}
+
+#achToast{position:absolute;top:calc(env(safe-area-inset-top,0) + 60px);left:50%;transform:translateX(-50%) translateY(-220%);z-index:200;
+  background:linear-gradient(135deg,#ffe169,#ffb300);color:#3a2600;padding:11px 18px;border-radius:14px;font-weight:800;font-size:.86rem;
+  box-shadow:0 8px 30px rgba(255,200,0,.5);transition:transform .45s cubic-bezier(.2,1.4,.4,1),opacity .3s;display:flex;align-items:center;gap:9px;max-width:90vw;opacity:0;pointer-events:none}
+#achToast.show{transform:translateX(-50%) translateY(0);opacity:1}
+#achToast .ic{font-size:1.4rem}
+#achToast .at{font-size:.62rem;opacity:.75;font-weight:800;letter-spacing:1px}
+#achToast .an{font-size:.9rem;font-weight:900}
+#confetti{position:absolute;inset:0;pointer-events:none;z-index:140;overflow:hidden}
+.conf{position:absolute;width:9px;height:9px;top:-12px;animation:fall linear forwards}
+@keyframes fall{to{transform:translateY(110vh) rotate(720deg);opacity:.3}}
+
+#footer{position:fixed;left:0;right:0;bottom:0;z-index:130;display:flex;align-items:center;justify-content:space-between;
+  background:rgba(10,10,15,.85);border-top:1px solid rgba(255,51,70,.18);backdrop-filter:blur(14px);padding:8px 16px calc(8px + env(safe-area-inset-bottom,0))}
+#footer .brand{font-family:'Russo One';font-size:.95rem;letter-spacing:2px}
+#footer .brand .x{color:var(--red)} #footer .brand .n{color:#fff}
+#footer .socials{display:flex;gap:8px}
+#footer .socials a{width:30px;height:30px;border-radius:50%;background:var(--glass);border:1px solid var(--line);display:flex;align-items:center;justify-content:center;transition:box-shadow .2s,border-color .2s}
+#footer .socials a:active{box-shadow:0 0 12px rgba(255,51,70,.6);border-color:var(--red)}
+#footer .socials svg{width:14px;height:14px;fill:rgba(255,255,255,.55)}
+.spin{width:30px;height:30px;border:3px solid rgba(255,255,255,.15);border-top-color:var(--blue);border-radius:50%;animation:sp 1s linear infinite;margin:24px auto}
+@keyframes sp{to{transform:rotate(360deg)}}
+</style>
+</head>
+<body>
+<div id="app">
+  <!-- START -->
+  <div id="startScreen" class="screen">
+    <div class="userpill" id="userPill"><div class="dot"></div><span id="userName">Player</span></div>
+    <div class="logo"><span class="b">WORD</span> <span class="w">GRID</span></div>
+    <div class="tag">Guess the 5-letter word in 6 tries.</div>
+    <div class="modes">
+      <div class="mode daily" data-mode="daily"><div class="emoji">📅</div><h3>Daily</h3><p>Same word for everyone</p></div>
+      <div class="mode" data-mode="unlimited"><div class="emoji">♾️</div><h3>Unlimited</h3><p>Endless practice</p></div>
+      <div class="mode" data-mode="hardcore"><div class="emoji">🔒</div><h3>Hardcore</h3><p>Must reuse clues</p></div>
+      <div class="mode" data-mode="harder"><div class="emoji">🔥</div><h3>Harder</h3><p>Only 5 tries</p></div>
+    </div>
+    <div class="menubtns">
+      <button class="btn gold" data-open="leaderboard">🏆 Leaderboard</button>
+      <div class="row"><button class="btn ghost" data-open="stats">📊 Stats</button><button class="btn ghost" data-open="settings">⚙️ Settings</button><button class="btn ghost" data-open="howto">❔ How</button></div>
+    </div>
+  </div>
+
+  <!-- GAME -->
+  <div id="gameWrap" class="hidden">
+    <div id="topbar">
+      <button id="homeBtn">🏠</button>
+      <div class="pill" id="modePill"><span class="mut">Mode</span> <span id="modeLbl">Daily</span></div>
+      <div class="pill streak"><span class="mut">Streak</span> 🔥<span id="streakLbl">0</span></div>
+    </div>
+    <div id="board"></div>
+    <div id="kbd"></div>
+    <div id="msg"></div>
+  </div>
+
+  <!-- RESULT -->
+  <div id="result" class="modal hidden">
+    <div class="card">
+      <h2 id="resTitle">SOLVED!</h2>
+      <div class="sub" id="resSub">Nicely done</div>
+      <div class="res-word" id="resWord">—</div>
+      <div class="res-emoji" id="resEmoji"></div>
+      <div class="res-stats">
+        <div><div class="gv" id="resScore">0</div><div class="gl">Score</div></div>
+        <div><div class="gv" id="resTries">0/6</div><div class="gl">Tries</div></div>
+        <div><div class="gv" id="resStreak">0</div><div class="gl">Streak</div></div>
+      </div>
+      <div class="go-rank" id="resRank" style="font-size:.8rem;color:var(--gold);font-weight:800;margin-bottom:10px"></div>
+      <div class="menubtns" style="max-width:none;margin-top:4px">
+        <button class="btn gold" id="resCopy">📋 Copy Results</button>
+        <div class="row"><button class="btn blue" id="resShare">📸 Share</button><button class="btn ghost" id="resLb">🏆 Ranks</button></div>
+        <button class="btn green" id="resAgain">▶ <span id="againLbl">Play Again</span></button>
+        <button class="btn ghost" id="resHome">🏠 Home</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- USERNAME -->
+  <div id="userModal" class="modal hidden">
+    <div class="card"><h2>YOUR NAME</h2><div class="sub">Pick a name for the leaderboard</div>
+      <input class="field" id="userInput" maxlength="14" placeholder="Your name" autocomplete="off">
+      <div class="hint2">A #tag is added automatically</div>
+      <button class="btn blue" id="userSave" style="width:100%;padding:14px">Start Playing</button></div>
+  </div>
+
+  <!-- LEADERBOARD -->
+  <div id="leaderboard" class="modal hidden">
+    <div class="card"><span class="close" data-close>×</span><h2>🏆 LEADERBOARD</h2><div class="sub">Top word solvers</div>
+      <div class="tabs"><div class="tab active" data-lb="today">Today</div><div class="tab" data-lb="week">Week</div><div class="tab" data-lb="all">All Time</div></div>
+      <div id="lbList"><div class="spin"></div></div></div>
+  </div>
+
+  <!-- STATS -->
+  <div id="stats" class="modal hidden">
+    <div class="card"><span class="close" data-close>×</span><h2>📊 STATS</h2>
+      <div class="tier">Tier: <span class="tname" id="tierName">Beginner</span></div>
+      <div class="sgrid">
+        <div class="scell"><div class="v" id="sPlayed">0</div><div class="l">Played</div></div>
+        <div class="scell"><div class="v" id="sWin">0%</div><div class="l">Win %</div></div>
+        <div class="scell"><div class="v" id="sStreak">0</div><div class="l">Streak</div></div>
+        <div class="scell"><div class="v" id="sMax">0</div><div class="l">Max Streak</div></div>
+      </div>
+      <h2 style="font-size:.95rem;margin:12px 0 6px">Guess Distribution</h2>
+      <div class="dist" id="distBox"></div>
+      <h2 style="font-size:.95rem;margin:14px 0 8px">🏅 Achievements</h2>
+      <div id="achList"></div></div>
+  </div>
+
+  <!-- SETTINGS -->
+  <div id="settings" class="modal hidden">
+    <div class="card"><span class="close" data-close>×</span><h2>⚙️ SETTINGS</h2><div class="sub">&nbsp;</div>
+      <div class="setrow"><div class="lab">Sound Effects</div><div class="toggle" data-set="sfx"></div></div>
+      <div class="setrow"><div class="lab">Vibration</div><div class="toggle" data-set="vibe"></div></div>
+      <div class="setrow"><div class="lab">Hard Mode <span style="font-size:.66rem;color:var(--mut)">(reuse clues)</span></div><div class="toggle" data-set="hard"></div></div>
+      <div class="setrow"><div class="lab">Color-Blind Mode</div><div class="toggle" data-set="cb"></div></div>
+      <div class="menubtns" style="max-width:none;margin-top:16px">
+        <button class="btn ghost" id="setChangeName">✏️ Change Username</button>
+        <button class="btn" id="setReset" style="background:linear-gradient(135deg,#ff3346,#d11e2f)">🗑️ Reset Local Data</button></div></div>
+  </div>
+
+  <!-- HOWTO -->
+  <div id="howto" class="modal hidden">
+    <div class="card"><span class="close" data-close>×</span><h2>❔ HOW TO PLAY</h2><div class="sub">Guess the word in 6 tries</div>
+      <div style="font-size:.85rem;line-height:1.7;color:#dfe">
+        ⌨️ Type a 5-letter word and hit <b>Enter</b>.<br>
+        🟩 <b>Green</b> = right letter, right spot.<br>
+        🟨 <b>Yellow</b> = right letter, wrong spot.<br>
+        ⬛ <b>Gray</b> = letter not in the word.<br>
+        🎯 Fewer tries = higher score. Solve the <b>Daily</b> every day to build a streak!
+      </div>
+      <button class="btn blue" data-close style="width:100%;padding:13px;margin-top:16px">Got it</button></div>
+  </div>
+
+  <div id="achToast"><div class="ic">🏅</div><div><div class="at">ACHIEVEMENT</div><div class="an" id="achText">Unlocked</div></div></div>
+  <div id="confetti"></div>
+
+  <div id="footer">
+    <div class="brand"><span class="x">X</span><span class="n">NIPERBUILDS</span></div>
+    <div class="socials">
+      <a href="https://tiktok.com/@xniperbuilds" target="_blank" rel="noopener" aria-label="TikTok"><svg viewBox="0 0 24 24"><path d="M16.5 3c.3 2.1 1.6 3.6 3.5 3.9V9c-1.3 0-2.5-.4-3.5-1.1v6.6c0 3.4-2.7 6-6 6-3.2 0-5.8-2.6-5.8-5.8 0-3.2 2.6-5.8 5.8-5.8.3 0 .6 0 .9.1v3c-.3-.1-.6-.2-.9-.2-1.5 0-2.7 1.2-2.7 2.8 0 1.6 1.2 2.8 2.7 2.8 1.6 0 2.9-1.2 2.9-3.2V3h3.1z"/></svg></a>
+      <a href="https://instagram.com/xniperbuilds" target="_blank" rel="noopener" aria-label="Instagram"><svg viewBox="0 0 24 24"><path d="M12 2.2c3.2 0 3.6 0 4.9.1 3.3.1 4.8 1.7 4.9 4.9.1 1.3.1 1.6.1 4.8s0 3.5-.1 4.8c-.1 3.2-1.6 4.8-4.9 4.9-1.3.1-1.6.1-4.9.1s-3.6 0-4.9-.1c-3.3-.1-4.8-1.7-4.9-4.9C2.1 15.5 2.1 15.2 2.1 12s0-3.5.1-4.8C2.3 4 3.8 2.4 7.1 2.3 8.4 2.2 8.8 2.2 12 2.2zm0 3.2A6.6 6.6 0 1 0 18.6 12 6.6 6.6 0 0 0 12 5.4zm0 10.9A4.3 4.3 0 1 1 16.3 12 4.3 4.3 0 0 1 12 16.3zm6.8-11.1a1.5 1.5 0 1 0 1.5 1.5 1.5 1.5 0 0 0-1.5-1.5z"/></svg></a>
+      <a href="https://youtube.com/@xniperbuilds" target="_blank" rel="noopener" aria-label="YouTube"><svg viewBox="0 0 24 24"><path d="M23 7.5a3 3 0 0 0-2.1-2.1C19 4.9 12 4.9 12 4.9s-7 0-8.9.5A3 3 0 0 0 1 7.5 31 31 0 0 0 .5 12 31 31 0 0 0 1 16.5a3 3 0 0 0 2.1 2.1c1.9.5 8.9.5 8.9.5s7 0 8.9-.5a3 3 0 0 0 2.1-2.1 31 31 0 0 0 .5-4.5 31 31 0 0 0-.5-4.5zM9.8 15.3V8.7l5.7 3.3z"/></svg></a>
+      <a href="https://github.com/xniperbuilds" target="_blank" rel="noopener" aria-label="GitHub"><svg viewBox="0 0 24 24"><path d="M12 2A10 10 0 0 0 2 12c0 4.4 2.9 8.2 6.8 9.5.5.1.7-.2.7-.5v-1.7c-2.8.6-3.4-1.3-3.4-1.3-.4-1.2-1.1-1.5-1.1-1.5-.9-.6.1-.6.1-.6 1 .1 1.5 1 1.5 1 .9 1.6 2.4 1.1 3 .9.1-.7.4-1.1.6-1.4-2.2-.3-4.6-1.1-4.6-4.9 0-1.1.4-2 1-2.7-.1-.3-.4-1.3.1-2.7 0 0 .8-.3 2.7 1a9.4 9.4 0 0 1 5 0c1.9-1.3 2.7-1 2.7-1 .5 1.4.2 2.4.1 2.7.6.7 1 1.6 1 2.7 0 3.8-2.4 4.6-4.6 4.9.4.3.7.9.7 1.9v2.8c0 .3.2.6.7.5A10 10 0 0 0 22 12 10 10 0 0 0 12 2z"/></svg></a>
+    </div>
+  </div>
+</div>
+
+<script type="module">
+import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js';
+import { getDatabase, ref, push, onValue, query, orderByChild, limitToLast } from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js';
+const firebaseConfig = {
+  apiKey: "AIzaSyCZ0m0_k5oZXAgzKL9oMaD7AyIB3yPZ06A",
+  authDomain: "xniperbuilds-69.firebaseapp.com",
+  databaseURL: "https://xniperbuilds-69-default-rtdb.firebaseio.com",
+  projectId: "xniperbuilds-69",
+  storageBucket: "xniperbuilds-69.firebasestorage.app",
+  messagingSenderId: "509727622100",
+  appId: "1:509727622100:web:1df43722a6a41c5fafcc41"
+};
+let _db=null;
+try{ const _app=initializeApp(firebaseConfig); _db=getDatabase(_app); }catch(e){ console.warn('fb',e); }
+const LB_TABLE='leaderboard_wordgrid';
+
+/* ============ WORD LISTS ============ */
+const ANSWERS = ("about above abuse actor acute admit adopt adult after again agent agree ahead alarm album alert alike alive allow alone along alter amber among anger angle angry ankle apart apple apply arena argue arise aside asset audio audit avoid await awake award aware badge badly baker basic batch beach beard beast began begin begun being below bench berry birth black blade blame blank blast blaze bleak blend bless blind block blood bloom blown blues board boast bonus boost booth bound brain brake brand brave bread break breed brick bride brief bring brisk broad broke brook brown brush build built bunch burst buyer cabin cable candy canoe cargo carry catch cause chain chair chalk charm chart chase cheap check cheek cheer chess chest chief child chill china chose chunk civic civil claim clamp class clean clear clerk click cliff climb cling cloak clock close cloth cloud clown coach coast could count court cover crack craft crane crash crawl crazy cream creek crept crime crisp cross crowd crown crude crush curve cycle daily dairy dance dated dealt death debut decay delay dense depth diary dirty ditch diver dizzy dodge doing donor doubt dough dozen draft drain drama drank drawn dread dream dress dried drift drill drink drive drone drove drown drums drunk dwell eager eagle early earth eaten ebony edges eight elbow elder elect elite empty ended enemy enjoy enter entry equal error essay event every exact exist extra fable faded faint fairy faith false fancy fatal fault favor feast fence ferry fetch fever fewer fiber field fiery fifth fifty fight final finch first fixed flame flash fleet flesh float flock flood floor flour flown fluid flung flush focus force forge forth forty forum found frame frank fraud freak fresh fried front frost frown fruit fully funny fuzzy gauge ghost giant given glass gleam globe gloom glory glove going grace grade grain grand grant grape graph grasp grass grave great greed green greet grief grill grind groan groom gross group grove grown guard guess guest guide guilt gully habit hairy halve handy happy hardy harsh haste hatch haven heart heavy hedge hello hence hobby honey honor horse hotel hound house hover human humor hurry ideal image inbox index inner input intro irate issue ivory japan jeans jelly jewel joint jolly judge juice juicy known label labor lacks lance large laser later laugh layer learn lease least leave ledge legal lemon level lever light liked liner local lodge logic loose lorry loser louse lover lower loyal lucky lunar lunch lying lyric macro magic magma major maker mango maple march marry marsh match maybe mayor meant medal media medic melon mercy merge merit messy metal meter midst might minor minus mixed model money month moose moral motor mound mount mouse mouth moved mover movie mower music nasty naval nerve never newly niche night noble noise north noted novel nudge nurse nylon oasis occur ocean offer often olive onion opera optic order organ other otter ought ounce outer owner ozone paint panel panic paper party paste patch patio pause peace peach pearl pedal penny perch peril phase phone photo piano piece pilot pinch pitch pivot pixel pizza place plain plane plank plant plate plaza plead pluck plumb plump plush point polar porch pouch pound power press price pride prime print prior prism prize probe proof proud prove prowl prune pulse punch pupil puppy purse quack queen query quest quick quiet quill quilt quirk quite quote rabbi radar radio rainy raise rally ranch range rapid ratio reach react ready realm rebel refer reign relax relay reply rerun resin retro rhino rhyme rider ridge rifle right rigid rinse risky rival river roach roast robin robot rocky rogue roost roots rough round route rover royal rugby ruler rumor rural rusty saint salad sandy satin sauce sauna scale scalp scare scarf scene scent scoop scope score scout scrap screw scrub seize sense serve setup seven sever shade shaft shake shall shame shape share shark sharp shawl shear sheep sheet shelf shell shift shine shiny shirt shock shoes shone shook shoot shore short shout shown shrub shrug sided siege sight silky silly since siren sixth sixty sized skate skill skirt skull slack slate slave sleek sleep sleet slept slice slide slime sling slope slump small smart smash smell smile smoke snack snake snare sneak sniff snore snowy soapy sober solar solid solve sonic sorry sound south space spade spare spark speak spear speed spell spend spent spice spike spill spine spire spite split spoil spoke spoon sport spout spray spree squad squat stack staff stage stair stake stale stalk stall stamp stand stare stark start state steak steal steam steel steep steer stern stick stiff still sting stink stock stole stomp stone stood stool stoop store storm story stout stove strap straw stray strip stuck study stuff stump stung style sugar suite sunny super surge swamp swarm swear sweat sweep sweet swell swept swift swing sword sworn syrup table taken talon tally tango taper taste teach teary tease teeth tempo tenor tense tenth terms thank theft their theme there these thick thief thigh thing think third thorn those three threw throb throw thumb tidal tiger tight tiles timer tired title toast today token tonal tooth topaz topic torch total touch tough towel tower toxic trace track trade trail train trait tramp trash tread treat trend trial tribe trick tried tries trout truce truck truly trump trunk trust truth tulip tumor tunic turbo tutor tweak twice twine twist tying ultra uncle under undue union unite unity until upper upset urban urine usage usher usual utter vague valid value valve vapor vault verge verse video views villa vinyl viral virus visit vital vivid vocal vodka vogue voice voter wagon waist waltz waste watch water weary weave wedge weigh weird whale wheat wheel where which while whine whirl white whole whose widen width windy wiped witch woman world worry worse worst worth would wound woven wrath wreck wrist write wrong wrote yacht yeast yield young youth zebra").split(" ");
+const EXTRA = ("adieu arose tares soare reais luach roate raine samey saine soree osier islet snort stein toile aisle aloud arbor argon armor ascot atoll augur ahold amply azure baron bayou bigot blunt boozy boxer brawn briny buggy bylaw caulk chime chump cinch civet clung crepe croak cumin dimly disco dowdy droll duvet dwarf eclat elegy emcee endow ennui epoxy farce fjord forgo froth gawky gecko genre girth glyph gnash gonad gourd gully hutch hyena ingot ionic islet juror kebab kiosk knack knave kneel knelt knock larva latch lefty leggy livid llama loamy mafia mango mealy mocha moody motto mucky mucus nadir natal navel nicer niece ninja oaken oaten odder offal ombre opium ovary ozone pagan parka payee perky petty piety plaid pleat poise poker porch posit poult pried prong proxy quash quasi quell rebut recap relic repay rerun reset rhino robin rower rumba sappy sassy scion scram scrum scuba sepia serif shalt shard shorn shred shrew shrub sieve silty sinew skiff slept slosh slung smith smock snarl snide snuff sonar spasm spelt spied spilt squib stoic stoke stunk suave swami swath swoon swoop tacit talon tarot taunt taupe teddy tepee terse thigh tibia tonic topaz trove tryst undid unfed unfit unlit unset unzip usurp valet vials vigor visor vouch vroom waxen weedy whelp whiff whisk wince wreak wrung yearn yodel yokel yummy zesty zonal").split(" ");
+const VALID = new Set([...ANSWERS, ...EXTRA]);
+
+/* ============ STORAGE ============ */
+const LS='wg_';
+const load=(k,d)=>{ try{ const v=localStorage.getItem(LS+k); return v===null?d:JSON.parse(v); }catch(e){ return d; } };
+const save=(k,v)=>{ try{ localStorage.setItem(LS+k,JSON.stringify(v)); return JSON.parse(localStorage.getItem(LS+k)); }catch(e){ return v; } };
+let user=load('user',null);
+let settings=load('settings',{sfx:true,vibe:true,hard:false,cb:false});
+let stats=load('stats',{played:0,wins:0,curStreak:0,maxStreak:0,dist:{1:0,2:0,3:0,4:0,5:0,6:0},hardcoreWins:0,lastDaily:null});
+if(settings.cb)document.body.classList.add('cb');
+
+const ACHS=[
+  {id:'first',name:'First Win',desc:'Solve your first puzzle',ic:'✅'},
+  {id:'lucky',name:'Lucky Guess',desc:'Solve in 1 try',ic:'🍀'},
+  {id:'eagle',name:'Eagle',desc:'Solve in 2 tries',ic:'🦅'},
+  {id:'sharp',name:'Sharp Mind',desc:'Solve in 3 tries',ic:'🧠'},
+  {id:'streak5',name:'Streak 5',desc:'Win 5 daily puzzles in a row',ic:'🔥'},
+  {id:'streak30',name:'Streak 30',desc:'Win 30 daily in a row',ic:'👑'},
+  {id:'hardcore10',name:'Hardcore Master',desc:'Win 10 Hardcore games',ic:'🔒'},
+  {id:'detective',name:'Word Detective',desc:'Win 50 total games',ic:'🕵️'},
+];
+let achUnlocked=load('ach',{});
+const TIERS=[[0,'Beginner'],[10,'Solver'],[30,'Sharp'],[75,'Quick'],[150,'Master']];
+const tierName=()=>{ let n='Beginner'; for(const [t,nm] of TIERS){ if(stats.wins>=t)n=nm; } return n; };
+
+/* ============ AUDIO ============ */
+let audioCtx=null;
+const initAudio=()=>{ if(audioCtx)return; try{ audioCtx=new (window.AudioContext||window.webkitAudioContext)(); }catch(e){} };
+function tone(freq,type,dur,vol,delay){
+  if(!settings.sfx||!audioCtx)return;
+  try{ const t0=audioCtx.currentTime+(delay||0); const o=audioCtx.createOscillator(),g=audioCtx.createGain();
+    o.type=type;o.frequency.value=freq;g.gain.setValueAtTime(0,t0);g.gain.linearRampToValueAtTime(vol,t0+.01);g.gain.exponentialRampToValueAtTime(.001,t0+dur);
+    o.connect(g);g.connect(audioCtx.destination);o.start(t0);o.stop(t0+dur);}catch(e){}
+}
+const seq=(notes,type,gap,dur,vol)=>notes.forEach((f,i)=>setTimeout(()=>tone(f,type,dur,vol),i*gap));
+const SFX={
+  key:()=>tone(420,'square',.03,.06),
+  submit:()=>tone(620,'sine',.06,.1),
+  green:()=>tone(720,'sine',.12,.12),
+  yellow:()=>tone(520,'sine',.12,.1),
+  gray:()=>tone(260,'sine',.12,.09),
+  win:()=>seq([523,659,784,1046,1318],'sine',90,.3,.18),
+  loss:()=>seq([440,392,330,247],'sawtooth',130,.35,.2),
+  invalid:()=>{ tone(180,'square',.18,.14); },
+  ach:()=>seq([660,880,1320],'sine',80,.3,.2),
+  click:()=>tone(520,'square',.04,.1),
+};
+const buzz=ms=>{ if(settings.vibe&&navigator.vibrate){ try{navigator.vibrate(ms);}catch(e){} } };
+
+/* ============ DOM ============ */
+const $=id=>document.getElementById(id);
+const show=el=>$(el).classList.remove('hidden');
+const hide=el=>$(el).classList.add('hidden');
+function openModal(id){ SFX.click(); show(id); if(id==='leaderboard')renderLB(); if(id==='stats')renderStats(); if(id==='settings')syncSettings(); }
+function closeModals(){ ['leaderboard','stats','settings','howto'].forEach(hide); }
+function toast(text,ms){ const m=$('msg'); m.textContent=text; m.classList.add('show'); clearTimeout(m._t); m._t=setTimeout(()=>m.classList.remove('show'),ms||1400); }
+
+/* ============ USERNAME ============ */
+const makeTag=()=>String(Math.floor(1000+Math.random()*9000));
+const userStr=()=>user?user.name+'#'+user.tag:'Player';
+function refreshUserPill(){ $('userName').textContent=user?userStr():'Set name'; }
+function ensureUser(){ if(user&&user.name){refreshUserPill();return;} show('userModal'); $('userInput').focus(); }
+$('userSave').addEventListener('click',()=>{ let v=$('userInput').value.trim().replace(/[^\w \-]/g,'').slice(0,14); if(v.length<2)v='Player'; user=save('user',{name:v,tag:makeTag()}); refreshUserPill(); hide('userModal'); SFX.click(); });
+$('userInput').addEventListener('keydown',e=>{ if(e.key==='Enter')$('userSave').click(); });
+
+/* ============ SETTINGS UI ============ */
+function syncSettings(){ ['sfx','vibe','hard','cb'].forEach(k=>document.querySelector(`[data-set="${k}"]`).classList.toggle('on',!!settings[k])); }
+document.addEventListener('click',e=>{
+  const tg=e.target.closest('[data-set]');
+  if(tg){ const k=tg.dataset.set; settings[k]=!settings[k]; save('settings',settings); syncSettings(); document.body.classList.toggle('cb',!!settings.cb); SFX.click(); }
+});
+$('setChangeName').addEventListener('click',()=>{ closeModals(); $('userInput').value=user?user.name:''; show('userModal'); $('userInput').focus(); });
+$('setReset').addEventListener('click',()=>{ if(confirm('Reset all local data?')){ Object.keys(localStorage).filter(k=>k.startsWith(LS)).forEach(k=>localStorage.removeItem(k)); location.reload(); } });
+
+/* ============ ACHIEVEMENTS ============ */
+let achQ=[],achBusy=false;
+function unlock(id){ if(achUnlocked[id])return; achUnlocked[id]=Date.now(); save('ach',achUnlocked); const a=ACHS.find(x=>x.id===id); if(!a)return; achQ.push(a); pumpToast(); SFX.ach(); buzz([40,40,80]); }
+function pumpToast(){ if(achBusy||!achQ.length)return; achBusy=true; const a=achQ.shift(); $('achToast').querySelector('.ic').textContent=a.ic; $('achText').textContent=a.name; $('achToast').classList.add('show'); setTimeout(()=>{ $('achToast').classList.remove('show'); setTimeout(()=>{achBusy=false;pumpToast();},500); },2600); }
+function renderStats(){
+  $('sPlayed').textContent=stats.played; $('sWin').textContent=(stats.played?Math.round(stats.wins/stats.played*100):0)+'%';
+  $('sStreak').textContent=stats.curStreak; $('sMax').textContent=stats.maxStreak; $('tierName').textContent=tierName();
+  const max=Math.max(1,...Object.values(stats.dist));
+  $('distBox').innerHTML=[1,2,3,4,5,6].map(n=>{ const v=stats.dist[n]||0; const w=Math.round(v/max*100); return `<div class="distrow"><div class="n">${n}</div><div class="bar" style="width:${Math.max(8,w)}%">${v}</div></div>`; }).join('');
+  $('achList').innerHTML=ACHS.map(a=>{ const on=!!achUnlocked[a.id]; return `<div class="setrow" style="opacity:${on?1:.4}"><div style="display:flex;gap:10px;align-items:center"><span style="font-size:1.3rem">${a.ic}</span><div><div class="lab">${a.name}</div><div style="font-size:.66rem;color:var(--mut)">${a.desc}</div></div></div><div style="font-size:1.1rem">${on?'✅':'🔒'}</div></div>`; }).join('');
+}
+
+/* ============ GAME STATE ============ */
+let mode='daily', answer='', maxRows=6, rowIdx=0, colIdx=0;
+let guesses=[], results=[], keyState={}, over=false, won=false;
+let cells=[];
+const KB=[['q','w','e','r','t','y','u','i','o','p'],['a','s','d','f','g','h','j','k','l'],['enter','z','x','c','v','b','n','m','back']];
+const MODE_LBL={daily:'Daily',unlimited:'Unlimited',hardcore:'Hardcore',harder:'Harder'};
+
+function dayNumber(){ const d=new Date(); return Math.floor(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())/864e5); }
+function dailyAnswer(){ return ANSWERS[dayNumber()%ANSWERS.length]; }
+function randAnswer(){ return ANSWERS[Math.floor(Math.random()*ANSWERS.length)]; }
+
+function buildBoard(){
+  const b=$('board'); b.innerHTML=''; cells=[];
+  for(let r=0;r<maxRows;r++){ const row=document.createElement('div'); row.className='brow'; row.id='row'+r; const rc=[];
+    for(let c=0;c<5;c++){ const cell=document.createElement('div'); cell.className='cell'; row.appendChild(cell); rc.push(cell); }
+    b.appendChild(row); cells.push(rc);
+  }
+}
+function buildKeyboard(){
+  const k=$('kbd'); k.innerHTML='';
+  for(const krow of KB){ const rd=document.createElement('div'); rd.className='krow';
+    for(const key of krow){ const btn=document.createElement('button'); btn.className='key'+(key==='enter'||key==='back'?' wide':''); btn.dataset.key=key;
+      btn.textContent=key==='enter'?'ENTER':key==='back'?'⌫':key; rd.appendChild(btn); }
+    k.appendChild(rd);
+  }
+}
+
+function startGame(m){
+  initAudio(); if(audioCtx&&audioCtx.state==='suspended')audioCtx.resume();
+  closeModals();
+  mode=m; maxRows=(m==='harder')?5:6;
+  answer=(m==='daily')?dailyAnswer():randAnswer();
+  rowIdx=0; colIdx=0; guesses=[]; results=[]; keyState={}; over=false; won=false;
+  buildBoard(); buildKeyboard();
+  $('modeLbl').textContent=MODE_LBL[m];
+  $('streakLbl').textContent=stats.curStreak;
+  hide('startScreen'); hide('result'); show('gameWrap');
+  if(m==='daily'){ toast("Today's puzzle — good luck!",1600); }
+}
+
+function curGuess(){ return guesses[rowIdx]||''; }
+function setRowText(){ const g=curGuess(); for(let c=0;c<5;c++){ const cell=cells[rowIdx][c]; cell.textContent=g[c]||''; cell.classList.toggle('filled',!!g[c]); } }
+
+function handleKey(k){
+  if(over)return;
+  if(k==='enter'){ submit(); return; }
+  if(k==='back'){ if(colIdx>0){ colIdx--; guesses[rowIdx]=curGuess().slice(0,-1); setRowText(); } return; }
+  if(/^[a-z]$/.test(k) && colIdx<5){ guesses[rowIdx]=(curGuess()+k); colIdx++; setRowText(); SFX.key(); }
+}
+
+function hardError(guess){
+  // enforce revealed greens/yellows from previous rows
+  if(!(settings.hard||mode==='hardcore'))return null;
+  for(let r=0;r<rowIdx;r++){ const pr=results[r], pg=guesses[r];
+    for(let i=0;i<5;i++){ if(pr[i]==='green' && guess[i]!==pg[i]) return `Spot ${i+1} must be ${pg[i].toUpperCase()}`; }
+    for(let i=0;i<5;i++){ if(pr[i]==='yellow' && !guess.includes(pg[i])) return `Guess must use ${pg[i].toUpperCase()}`; }
+  }
+  return null;
+}
+function evaluate(guess,ans){
+  const res=Array(5).fill('gray'); const a=ans.split(''); const used=Array(5).fill(false);
+  for(let i=0;i<5;i++){ if(guess[i]===a[i]){ res[i]='green'; used[i]=true; } }
+  for(let i=0;i<5;i++){ if(res[i]==='green')continue; for(let j=0;j<5;j++){ if(!used[j]&&guess[i]===a[j]){ res[i]='yellow'; used[j]=true; break; } } }
+  return res;
+}
+function rowShake(){ const row=$('row'+rowIdx); row.classList.add('shake'); setTimeout(()=>row.classList.remove('shake'),420); SFX.invalid(); buzz(80); }
+
+function submit(){
+  const g=curGuess();
+  if(g.length<5){ rowShake(); toast('Not enough letters'); return; }
+  if(!VALID.has(g)){ rowShake(); toast('Not in word list'); return; }
+  const he=hardError(g); if(he){ rowShake(); toast(he); return; }
+  SFX.submit();
+  const res=evaluate(g,answer); results[rowIdx]=res;
+  // flip animation
+  for(let i=0;i<5;i++){
+    const cell=cells[rowIdx][i];
+    setTimeout(()=>{ cell.classList.add('flip'); setTimeout(()=>{ cell.classList.add(res[i]); cell.classList.remove('flip'); SFX[res[i]](); },140); }, i*200);
+  }
+  const finishDelay=5*200+200;
+  setTimeout(()=>{
+    // keyboard colors (priority green>yellow>gray)
+    for(let i=0;i<5;i++){ const L=g[i], cur=keyState[L];
+      if(res[i]==='green'||(res[i]==='yellow'&&cur!=='green')||(res[i]==='gray'&&!cur)){ keyState[L]=res[i]; } }
+    paintKeyboard();
+    const solved=res.every(x=>x==='green');
+    if(solved){ onWin(rowIdx+1); }
+    else if(rowIdx+1>=maxRows){ onLoss(); }
+    else { rowIdx++; colIdx=0; }
+  }, finishDelay);
+}
+function paintKeyboard(){ document.querySelectorAll('.key').forEach(btn=>{ const k=btn.dataset.key; if(keyState[k]){ btn.classList.remove('green','yellow','gray'); btn.classList.add(keyState[k]); } }); }
+
+/* ============ WIN / LOSS ============ */
+const PLAY_URL='https://xniperbuilds.github.io/word-grid/';
+const SCOREMAP=[0,100,80,60,40,20,10];
+let lastResult=null;
+function onWin(tries){
+  over=true; won=true; const score=SCOREMAP[tries]||10;
+  stats.played++; stats.wins++; stats.dist[tries]=(stats.dist[tries]||0)+1;
+  if(mode==='daily'){ const t=dayNumber(); if(stats.lastDaily!==t){ stats.curStreak=(stats.lastDaily===t-1)?stats.curStreak+1:1; stats.lastDaily=t; if(stats.curStreak>stats.maxStreak)stats.maxStreak=stats.curStreak; } }
+  if(mode==='hardcore')stats.hardcoreWins=(stats.hardcoreWins||0)+1;
+  save('stats',stats);
+  unlock('first'); if(tries===1)unlock('lucky'); if(tries===2)unlock('eagle'); if(tries===3)unlock('sharp');
+  if(stats.curStreak>=5)unlock('streak5'); if(stats.curStreak>=30)unlock('streak30');
+  if(stats.hardcoreWins>=10)unlock('hardcore10'); if(stats.wins>=50)unlock('detective');
+  $('streakLbl').textContent=stats.curStreak;
+  cells[tries-1].forEach((c,i)=>setTimeout(()=>c.classList.add('dance'),i*100));
+  SFX.win(); buzz([40,40,120]); confetti();
+  setTimeout(()=>showResult(true,tries,score),1100);
+  submitScore(score,tries,true);
+}
+function onLoss(){
+  over=true; won=false;
+  stats.played++;
+  if(mode==='daily'){ stats.curStreak=0; stats.lastDaily=dayNumber(); }
+  save('stats',stats);
+  $('streakLbl').textContent=stats.curStreak;
+  SFX.loss(); buzz([120,60,120]);
+  setTimeout(()=>showResult(false,maxRows,0),700);
+  submitScore(0,maxRows,false);
+}
+function emojiGrid(){
+  const map={green:'🟩',yellow:'🟨',gray:'⬛'};
+  return results.map(r=>r.map(c=>map[c]).join('')).join('\n');
+}
+function showResult(win,tries,score){
+  lastResult={win,tries,score,streak:stats.curStreak,mode,grid:emojiGrid(),word:answer.toUpperCase()};
+  $('resTitle').textContent=win?'SOLVED!':'OUT OF TRIES';
+  $('resSub').textContent=win?(tries===1?'Genius! 🍀':tries<=3?'Sharp mind! 🧠':'Nicely done'):'The word was';
+  const w=$('resWord'); w.textContent=answer.toUpperCase(); w.classList.toggle('lost',!win);
+  $('resEmoji').textContent=emojiGrid();
+  $('resScore').textContent=score; $('resTries').textContent=(win?tries:'X')+'/'+maxRows; $('resStreak').textContent=stats.curStreak;
+  $('againLbl').textContent=(mode==='daily')?'Practice Mode':'Play Again';
+  $('resRank').textContent= user? (_db?'Saving…':'Offline') : 'Set a name to rank';
+  show('result');
+}
+function confetti(){
+  const box=$('confetti'); const cols=['#22c55e','#facc15','#3b82f6','#ff3346','#fff'];
+  for(let i=0;i<46;i++){ const d=document.createElement('div'); d.className='conf'; d.style.left=Math.random()*100+'%';
+    d.style.background=cols[i%cols.length]; d.style.animationDuration=(1.2+Math.random()*1.3)+'s'; d.style.animationDelay=(Math.random()*.3)+'s';
+    d.style.borderRadius=Math.random()<.5?'50%':'2px'; box.appendChild(d); setTimeout(()=>d.remove(),2800); }
+}
+function copyResults(){
+  const r=lastResult; if(!r)return;
+  const txt=`Word Grid — ${MODE_LBL[r.mode]} ${r.win?r.tries:'X'}/${maxRows}\n${r.grid}\n\nPlay free: ${PLAY_URL}`;
+  navigator.clipboard.writeText(txt).then(()=>toast('Copied! Paste anywhere 📋')).catch(()=>toast('Copy failed'));
+  SFX.click();
+}
+
+/* ============ FIREBASE ============ */
+function submitScore(score,attempts,completed){
+  $('resRank') && ($('resRank').textContent= user&&_db?'Saving…':(user?'Offline':'Set a name to rank'));
+  if(!(user&&_db))return;
+  (async()=>{ try{ await push(ref(_db,LB_TABLE),{username:userStr(),score,mode,attempts,completed,ts:Date.now()}); $('resRank').textContent='Saved to leaderboard ✓'; }catch(e){ $('resRank').textContent='Offline — saved locally'; } })();
+}
+let lbData=[],lbTab='today',lbReady=false;
+function subscribeLB(){ if(!_db)return; try{ const q=query(ref(_db,LB_TABLE),orderByChild('ts'),limitToLast(700)); onValue(q,snap=>{ const a=[]; snap.forEach(c=>{ const v=c.val(); if(v&&v.username)a.push(v); }); lbData=a; lbReady=true; if(!$('leaderboard').classList.contains('hidden'))renderLB(); }); }catch(e){ lbReady=true; } }
+function renderLB(){
+  const el=$('lbList');
+  if(!_db){ el.innerHTML='<div class="lbempty">Leaderboard offline</div>'; return; }
+  if(!lbReady){ el.innerHTML='<div class="spin"></div>'; return; }
+  const now=Date.now(); const cut= lbTab==='today'?now-864e5: lbTab==='week'?now-7*864e5:0;
+  const best={};
+  for(const r of lbData){ if(r.ts<cut)continue; const k=r.username; if(!best[k]||r.score>best[k].score)best[k]=r; }
+  const rows=Object.values(best).sort((a,b)=>b.score-a.score).slice(0,50);
+  if(!rows.length){ el.innerHTML='<div class="lbempty">No scores yet.<br>Be the first! 📝</div>'; return; }
+  const me=userStr();
+  el.innerHTML=rows.map((r,i)=>{ const medal=i===0?'🥇':i===1?'🥈':i===2?'🥉':(i+1); return `<div class="lbrow ${r.username===me?'me':''}"><div class="rk">${medal}</div><div class="nm">${esc(r.username)}</div><div style="text-align:right"><div class="sc">${r.score||0}</div><div style="font-size:.6rem;color:var(--mut)">${r.attempts||'-'}/6 · ${MODE_LBL[r.mode]||''}</div></div></div>`; }).join('');
+}
+const esc=s=>String(s).replace(/[<>&]/g,c=>({'<':'&lt;','>':'&gt;','&':'&amp;'}[c]));
+
+/* ============ SHARE CARD ============ */
+async function shareCard(){
+  if(!lastResult)return; SFX.click();
+  const r=lastResult;
+  const gridHtml=r.grid.split('\n').map(line=>`<div>${line}</div>`).join('');
+  const wrap=document.createElement('div');
+  wrap.style.cssText='position:fixed;left:-9999px;top:0;width:540px;height:960px;';
+  wrap.innerHTML=`<div id="sc" style="width:540px;height:960px;background:
+    radial-gradient(90% 50% at 50% 0%,rgba(59,130,246,.18),transparent 60%),#0a0a0f;
+    font-family:Poppins,sans-serif;color:#fff;position:relative;overflow:hidden;
+    background-image:linear-gradient(rgba(255,255,255,.04) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.04) 1px,transparent 1px);background-size:36px 36px">
+    <div style="position:absolute;inset:0;padding:54px 40px;display:flex;flex-direction:column;align-items:center;text-align:center">
+      <div style="font-family:Russo One;font-size:42px;letter-spacing:2px;text-shadow:0 0 24px rgba(59,130,246,.6)"><span style="color:#3b82f6">WORD</span> GRID</div>
+      <div style="color:rgba(255,255,255,.6);font-size:17px;margin-top:6px;font-weight:700;letter-spacing:1px">${MODE_LBL[r.mode].toUpperCase()} · ${r.win?r.tries:'X'}/${maxRows}</div>
+      <div style="font-size:40px;line-height:1.32;letter-spacing:6px;margin-top:40px;font-family:monospace">${gridHtml}</div>
+      <div style="display:flex;gap:46px;margin-top:44px">
+        <div><div style="font-size:46px;font-weight:900;color:#3b82f6">${r.score}</div><div style="font-size:15px;color:rgba(255,255,255,.5);font-weight:700">SCORE</div></div>
+        <div><div style="font-size:46px;font-weight:900;color:#ffd700">🔥${r.streak}</div><div style="font-size:15px;color:rgba(255,255,255,.5);font-weight:700">STREAK</div></div>
+      </div>
+      <div style="margin-top:44px;font-size:24px;font-weight:800;color:#3b82f6">${esc(userStr())}</div>
+      <div style="margin-top:14px;font-size:21px;color:rgba(255,255,255,.65);font-weight:700">"Can you do better?"</div>
+      <div style="position:absolute;left:0;right:0;bottom:46px;text-align:center">
+        <div style="font-family:Russo One;font-size:26px;letter-spacing:2px"><span style="color:#ff3346">X</span>NIPERBUILDS</div>
+        <div style="font-size:18px;color:rgba(255,255,255,.5);margin-top:8px">xniperbuilds.github.io/word-grid</div>
+      </div>
+    </div></div>`;
+  document.body.appendChild(wrap);
+  const btn=$('resShare'); const old=btn.textContent; btn.textContent='Rendering…';
+  try{
+    if(!window.html2canvas){ await new Promise((res,rej)=>{ const sc=document.createElement('script'); sc.src='https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js'; sc.onload=res; sc.onerror=rej; document.head.appendChild(sc); }); }
+    const cv=await html2canvas(wrap.querySelector('#sc'),{width:540,height:960,scale:2,backgroundColor:'#0a0a0f',logging:false});
+    const blob=await new Promise(res=>cv.toBlob(res,'image/png'));
+    const file=new File([blob],'word-grid.png',{type:'image/png'});
+    const txt=`I solved Word Grid in ${r.win?r.tries:'X'}/${maxRows}! 📝 Play free: ${PLAY_URL}`;
+    if(navigator.canShare&&navigator.canShare({files:[file]})){ await navigator.share({files:[file],title:'Word Grid',text:txt,url:PLAY_URL}); }
+    else{ const a=document.createElement('a'); a.href=cv.toDataURL('image/png'); a.download='word-grid.png'; a.click(); }
+  }catch(e){ console.warn(e); } finally{ btn.textContent=old; wrap.remove(); }
+}
+
+/* ============ WIRING ============ */
+document.addEventListener('click',e=>{
+  initAudio(); if(audioCtx&&audioCtx.state==='suspended')audioCtx.resume();
+  const md=e.target.closest('[data-mode]'); if(md){ startGame(md.dataset.mode); return; }
+  const key=e.target.closest('.key'); if(key){ handleKey(key.dataset.key); return; }
+  const op=e.target.closest('[data-open]'); if(op){ openModal(op.dataset.open); return; }
+  if(e.target.closest('[data-close]')){ closeModals(); SFX.click(); return; }
+  const tab=e.target.closest('[data-lb]'); if(tab){ lbTab=tab.dataset.lb; document.querySelectorAll('[data-lb]').forEach(t=>t.classList.toggle('active',t===tab)); renderLB(); SFX.click(); return; }
+  if(e.target.closest('#userPill')){ $('userInput').value=user?user.name:''; show('userModal'); $('userInput').focus(); return; }
+  if(e.target.closest('#homeBtn')){ goHome(); return; }
+},true);
+function goHome(){ hide('gameWrap'); hide('result'); show('startScreen'); SFX.click(); }
+$('resCopy').addEventListener('click',copyResults);
+$('resShare').addEventListener('click',shareCard);
+$('resLb').addEventListener('click',()=>openModal('leaderboard'));
+$('resAgain').addEventListener('click',()=>{ hide('result'); startGame(mode==='daily'?'unlimited':mode); });
+$('resHome').addEventListener('click',goHome);
+window.addEventListener('keydown',e=>{
+  if($('gameWrap').classList.contains('hidden'))return;
+  if(!$('result').classList.contains('hidden'))return;
+  if(['leaderboard','stats','settings','howto','userModal'].some(m=>!$(m).classList.contains('hidden')))return;
+  const k=e.key;
+  if(k==='Enter')handleKey('enter'); else if(k==='Backspace')handleKey('back'); else if(/^[a-zA-Z]$/.test(k))handleKey(k.toLowerCase());
+});
+
+/* ============ BOOT ============ */
+refreshUserPill(); subscribeLB();
+window.addEventListener('load',()=>{ if(!user||!user.name)ensureUser(); });
+if(document.readyState==='complete'&&(!user||!user.name))ensureUser();
+</script>
+</body>
+</html>
